@@ -70,7 +70,7 @@ def test_render_project_has_frontmatter():
     make_project("MyApp")
     content = _render_project("MyApp")
     assert content.startswith("---")
-    assert "project: MyApp" in content
+    assert 'project: "MyApp"' in content
     assert "tags:" in content
     assert "repomem" in content
     assert "project-memory" in content
@@ -108,3 +108,28 @@ def test_export_all_writes_multiple(tmp_path):
     index = (vault / "_index.md").read_text()
     assert "[[AppA]]" in index
     assert "[[AppB]]" in index
+
+
+def test_export_escapes_untrusted_text(tmp_path):
+    from repomem.db import save_session, save_observation
+    from repomem.models import Session, Observation
+    s = Session(project="Esc", repo_path="/tmp")
+    save_session(s)
+    save_observation(Observation(
+        session_id=s.id, project="Esc", type="error",
+        summary="<script>x</script> | [link](http://e) `c` a\\b",
+        detail="line1\n## injected", topic="t\nevil: 1", created_at=int(time.time()),
+    ))
+    text = export_project("Esc", vault=tmp_path / "v", no_wikilinks=True).read_text()
+    assert "<script>" not in text and "&lt;script&gt;" in text
+    assert "\\| \\[link\\](http://e) \\`c\\` a\\\\b" in text
+    assert "\n## injected" not in text
+    assert "\nevil: 1" not in text
+
+
+def test_export_project_name_cannot_escape_vault(tmp_path):
+    make_project("../../outside")
+    vault = tmp_path / "deep" / "vault"
+    path = export_project("../../outside", vault=vault)
+    assert path.parent == vault
+    assert not (tmp_path / "outside.md").exists()

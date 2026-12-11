@@ -12,6 +12,7 @@ Improvements over v1:
 - --no-wikilinks support via parameter
 """
 from __future__ import annotations
+import json
 import os
 import re
 from datetime import date, datetime
@@ -34,6 +35,18 @@ def _type_emoji(obs_type: str) -> str:
         "warning": "⚠️", "learning": "💡", "pending": "📋",
         "pattern": "🔁", "error": "❌",
     }.get(obs_type, "•")
+
+
+def _md(text) -> str:
+    """Escape untrusted memory text for one line of Markdown (no HTML, links, tables or code)."""
+    text = str(text).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+    text = re.sub(r"([\\`|\[\]])", r"\\\1", text)
+    return re.sub(r"[\r\n]+", " ", text)
+
+
+def _note_name(project: str) -> str:
+    """File-safe note name: no path separators, no leading dots (blocks ../ escapes from the vault)."""
+    return re.sub(r"[\\/:]", "_", project).lstrip(".") or "_"
 
 
 # ── Vault-aware wikilinks ─────────────────────────────────────────────────────
@@ -116,10 +129,10 @@ def _build_frontmatter(project: str, stats: dict, topics: list[str]) -> list[str
     today = date.today().isoformat()
     now = datetime.now().strftime("%Y-%m-%d %H:%M")
     base_tags = ["repomem", "project-memory"] + topics
-    tags_yaml = ", ".join(base_tags)
+    tags_yaml = ", ".join(json.dumps(t) for t in base_tags)
     return [
         "---",
-        f"project: {project}",
+        f"project: {json.dumps(project)}",
         f"updated: {today}",
         f"processed: {now}",
         f"observations: {stats['observations']}",
@@ -131,7 +144,7 @@ def _build_frontmatter(project: str, stats: dict, topics: list[str]) -> list[str
         "status: active",
         "---",
         "",
-        f"# {project}",
+        f"# {_md(project)}",
         "",
         f"> Auto-exported by RepoMem on {today}. Edit source via Claude Code.",
         "",
@@ -158,14 +171,14 @@ def _render_project(project: str, vault_notes: Optional[list[str]] = None,
 
     def _wikilink(text: str) -> str:
         if no_wikilinks:
-            return text
-        return _add_wikilinks(text, vault_notes)
+            return _md(text)
+        return _add_wikilinks(_md(text), vault_notes)
 
     # Decisions
     if decisions:
         lines += ["## ⚡ Decisions", ""]
         for d in decisions:
-            scope = "(global)" if d["scope"] == "ALL" else f"({d['scope']})"
+            scope = "(global)" if d["scope"] == "ALL" else f"({_md(d['scope'])})"
             lines.append(f"- **{_wikilink(d['decision'])}** {scope}")
             if d["reason"]:
                 lines.append(f"  - _{_wikilink(d['reason'])}_")
@@ -175,7 +188,7 @@ def _render_project(project: str, vault_notes: Optional[list[str]] = None,
     if pending:
         lines += ["## 📋 Pending", ""]
         for p in pending:
-            lines.append(f"- [ ] [{p['priority']}] {_wikilink(p['task'])}")
+            lines.append(f"- [ ] [{_md(p['priority'])}] {_wikilink(p['task'])}")
         lines.append("")
 
     # Unresolved errors
@@ -202,16 +215,16 @@ def _render_project(project: str, vault_notes: Optional[list[str]] = None,
     if releases:
         lines += ["## 🚀 Releases", ""]
         for r in releases:
-            store = f" `{r['store']}`" if r.get("store") else ""
-            lines.append(f"- v{r['version_name']}{store} — {r['released_at']}")
+            store = f" `{_md(r['store'])}`" if r.get("store") else ""
+            lines.append(f"- v{_md(r['version_name'])}{store} — {_md(r['released_at'])}")
         lines.append("")
 
     # Open branches
     if branches:
         lines += ["## 🌿 Open Branches", ""]
         for b in branches:
-            pr = f" [PR #{b['pr_number']}]({b['pr_url']})" if b.get("pr_number") else ""
-            lines.append(f"- `{b['branch']}`{pr} — {b['created_at']}")
+            pr = f" [PR #{_md(b['pr_number'])}]({_md(b['pr_url'])})" if b.get("pr_number") else ""
+            lines.append(f"- `{_md(b['branch'])}`{pr} — {_md(b['created_at'])}")
         lines.append("")
 
     # Observations grouped by type
@@ -223,14 +236,14 @@ def _render_project(project: str, vault_notes: Optional[list[str]] = None,
         lines += ["## 📝 Observations", ""]
         for obs_type, obs_list in sorted(by_type.items()):
             icon = _type_emoji(obs_type)
-            lines.append(f"### {icon} {obs_type.title()}")
+            lines.append(f"### {icon} {_md(obs_type.title())}")
             lines.append("")
             for o in obs_list:
                 summary = _wikilink(o["summary"])
-                topic = f" `{o['topic']}`" if o["topic"] else ""
-                lines.append(f"- {summary}{topic} _({o['date']})_")
+                topic = f" `{_md(o['topic'])}`" if o["topic"] else ""
+                lines.append(f"- {summary}{topic} _({_md(o['date'])})_")
                 if o["detail"]:
-                    lines.append(f"  - {o['detail'][:200]}")
+                    lines.append(f"  - {_md(o['detail'][:200])}")
             lines.append("")
 
     return "\n".join(lines)
@@ -247,7 +260,7 @@ def export_project(project: str, vault: Optional[Path] = None,
 
     vault_notes = None if no_wikilinks else collect_vault_notes(vault_path)
     content = _render_project(project, vault_notes=vault_notes, no_wikilinks=no_wikilinks)
-    out_path = vault_path / f"{project}.md"
+    out_path = vault_path / f"{_note_name(project)}.md"
     out_path.write_text(content, encoding="utf-8")
     return out_path
 
@@ -265,7 +278,7 @@ def export_all(vault: Optional[Path] = None, no_wikilinks: bool = False) -> list
     written = []
     for project in sorted(projects):
         content = _render_project(project, vault_notes=vault_notes, no_wikilinks=no_wikilinks)
-        out_path = vault_path / f"{project}.md"
+        out_path = vault_path / f"{_note_name(project)}.md"
         out_path.write_text(content, encoding="utf-8")
         written.append(out_path)
 
@@ -293,7 +306,7 @@ def _write_index(projects: list[str], vault_path: Path) -> None:
         "",
     ]
     for p in sorted(projects):
-        lines.append(f"- [[{p}]]")
+        lines.append(f"- [[{_note_name(p)}]]")
     lines.append("")
 
     index_path = vault_path / "_index.md"
