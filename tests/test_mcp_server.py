@@ -172,3 +172,14 @@ def test_notification_no_response():
     # Notifications have no id
     server.handle_request({"jsonrpc": "2.0", "method": "initialized", "params": {}})
     assert len(responses) == 0
+
+
+def test_content_length_request_gets_content_length_reply(monkeypatch):
+    import io
+    server = get_server()
+    out = io.BytesIO()
+    monkeypatch.setattr(server.sys, "stdin", type("S", (), {"buffer": io.BytesIO(make_request("ping"))})())
+    monkeypatch.setattr(server.sys, "stdout", type("S", (), {"buffer": out})())
+    server.handle_request(server.read_message())
+    assert out.getvalue().startswith(b"Content-Length:")
+    assert parse_response(out.getvalue())["id"] == 1
