@@ -53,6 +53,7 @@ def read_message() -> dict | None:
             return json.loads(decoded)
 
         # Content-Length framing: first line is a header
+        _transport = "content-length"
         header = decoded
         while True:
             line = sys.stdin.buffer.readline()
