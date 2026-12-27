@@ -8,6 +8,31 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ## [Unreleased]
 
+---
+
+## [0.5.3] — 2026-12-25
+
+### Fixed
+- The MCP server replies with `Content-Length` framing when the request used it (#74)
+
+---
+
+## [0.5.2] — 2026-12-11
+
+### Fixed
+- Obsidian export escapes notes and keeps project files inside the vault (#73)
+
+---
+
+## [0.5.1] — 2026-12-09
+
+### Fixed
+- `repomem doctor` checks FTS sync correctly, and the stale-archive step runs again (#61)
+
+---
+
+## [0.5.0] — 2026-11-20
+
 ### Added
 - Pending-task claims (schema v4): `repomem claim`, `release` and `handoff`, plus the
   `repomem_claim`, `repomem_release` and `repomem_handoff` MCP tools. A claim names its holder
@@ -19,6 +44,12 @@ Format: [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 
 ### Changed
 - `repomem pending` prints each task's id
+
+### Fixed
+- Hooks capture from the transcript and inject through `additionalContext`; the installer is safer (#59)
+- `install.sh` no longer deletes unrelated crontab lines (#57)
+- Observations are extracted from conventional commits (#48), and folders that are not repositories
+  are not recorded (#49)
 
 ---
 
@@ -154,7 +185,13 @@ Initial open source release after 4 phases of development.
 
 ---
 
-[Unreleased]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.5.3...HEAD
+[0.5.3]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.5.2...v0.5.3
+[0.5.2]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.5.1...v0.5.2
+[0.5.1]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.5.0...v0.5.1
+[0.5.0]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.3.0...v0.4.0
+[0.3.0]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.2.2...v0.3.0
 [0.2.2]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/SUDARSHANCHAUDHARI/RepoMem/compare/v0.1.1...v0.2.0
