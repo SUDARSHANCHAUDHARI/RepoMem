@@ -6,10 +6,10 @@ Pure Python · SQLite + FTS5 · Zero dependencies · Zero API keys · Zero telem
 
 ## Status
 - **All 4 phases COMPLETE + 19 improvements** — 186/186 tests passing
-- **Current version:** v0.2.2
+- **Current version:** see `repomem/__init__.py`
 - **Installed and running** at `~/.repomem/`
 - **GitHub:** https://github.com/SUDARSHANCHAUDHARI/RepoMem (public, main branch)
-- **PyPI:** publish workflow wired — tags `v*` auto-publish via trusted publishing
+- **Releases:** semantic-release tags and publishes on GitHub from `main`; there is no PyPI workflow
 
 ## Architecture
 ```
@@ -106,5 +106,5 @@ Post-release ✅  /repomem Claude Code skill + CI matrix + PyPI publish workflow
 - install.sh is idempotent — safe to re-run after updates
 - graphify-out/ is gitignored — use `graphify query` for codebase questions
 - Version must stay in sync: `pyproject.toml` version == `repomem/__init__.py __version__` — CI enforces this
-- To release: bump both version files, update CHANGELOG, tag `vX.Y.Z`, push tag → PyPI auto-publishes
+- A merged `feat` or `fix` PR is released automatically, so that PR also bumps both version files to the next version and updates CHANGELOG. Never tag by hand
 - Table count is 11 user tables + 1 FTS5 virtual table (not 15 — shadow tables are SQLite internals)
